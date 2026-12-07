@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-@file:OptIn(UnsafeDuringIrConstructionAPI::class, UnsafeDuringIrConstructionAPI::class)
+@file:OptIn(UnsafeDuringIrConstructionAPI::class, KtImplementationDetail::class)
 
 package io.realm.kotlin.compiler
 
@@ -83,7 +83,6 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrElseBranchImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrVarargImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrWhenImpl
-import org.jetbrains.kotlin.ir.interpreter.getAnnotation
 import org.jetbrains.kotlin.ir.symbols.IrClassSymbol
 import org.jetbrains.kotlin.ir.symbols.IrConstructorSymbol
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
@@ -102,20 +101,22 @@ import org.jetbrains.kotlin.ir.util.companionObject
 import org.jetbrains.kotlin.ir.util.copyTo
 import org.jetbrains.kotlin.ir.util.file
 import org.jetbrains.kotlin.ir.util.functions
+import org.jetbrains.kotlin.ir.util.getAnnotation
 import org.jetbrains.kotlin.ir.util.getPropertyGetter
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.util.isVararg
 import org.jetbrains.kotlin.ir.util.properties
 import org.jetbrains.kotlin.ir.util.render
 import org.jetbrains.kotlin.ir.util.superTypes
-import org.jetbrains.kotlin.js.resolve.diagnostics.findPsi
 import org.jetbrains.kotlin.name.CallableId
 import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
+import org.jetbrains.kotlin.psi.KtImplementationDetail
 import org.jetbrains.kotlin.psi.stubs.elements.KtStubElementTypes
 import org.jetbrains.kotlin.psi.stubs.elements.KtStubElementTypes.SUPER_TYPE_LIST
 import org.jetbrains.kotlin.resolve.DescriptorUtils
+import org.jetbrains.kotlin.resolve.source.getPsi
 import org.jetbrains.kotlin.types.KotlinType
 import java.lang.reflect.Field
 import java.util.function.Predicate
@@ -182,7 +183,7 @@ inline fun PsiElement.hasInterface(interfaces: Set<String>): Boolean {
 @Suppress("NOTHING_TO_INLINE")
 inline fun ClassDescriptor.hasInterfacePsi(interfaces: Set<String>): Boolean {
     // Using PSI to find super types to avoid cyclic reference (see https://github.com/realm/realm-kotlin/issues/339)
-    return this.findPsi()?.hasInterface(interfaces) ?: false
+    return this.source.getPsi()?.hasInterface(interfaces) ?: false
 }
 
 // Do to the way PSI works, it can be a bit tricky to uniquely identify when the Realm Kotlin
@@ -414,8 +415,7 @@ data class SchemaProperty(
 
     companion object {
         fun getPersistedName(declaration: IrProperty): String {
-            @Suppress("UNCHECKED_CAST")
-            return (declaration.getAnnotation(PERSISTED_NAME_ANNOTATION.asSingleFqName()).arguments[0] as IrConstImpl).value?.toString() ?: ""
+            return persistedNameAnnotationValue(declaration)
         }
     }
 }
@@ -669,12 +669,22 @@ fun getLinkingObjectPropertyName(backingField: IrField): String {
 }
 
 /**
+ * Returns the value of the `@PersistedName` annotation on the given declaration. The annotation
+ * must be present.
+ */
+private fun persistedNameAnnotationValue(declaration: IrAnnotationContainer): String {
+    val annotation = checkNotNull(declaration.getAnnotation(PERSISTED_NAME_ANNOTATION.asSingleFqName())) {
+        "Missing @PersistedName annotation"
+    }
+    return (annotation.arguments[0] as IrConstImpl).value?.toString() ?: ""
+}
+
+/**
  * Returns the underlying schema name for a given class type
  */
 fun getSchemaClassName(clazz: IrClass): String {
     return if (clazz.hasAnnotation(PERSISTED_NAME_ANNOTATION)) {
-        @Suppress("UNCHECKED_CAST")
-        return (clazz.getAnnotation(PERSISTED_NAME_ANNOTATION.asSingleFqName()).arguments[0] as IrConstImpl).value?.toString() ?: ""
+        return persistedNameAnnotationValue(clazz)
     } else {
         clazz.name.identifier
     }

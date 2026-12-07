@@ -18,6 +18,7 @@ package io.realm.kotlin.compiler
 
 import io.realm.kotlin.compiler.Names.REALM_OBJECT_COMPANION_NEW_INSTANCE_METHOD
 import io.realm.kotlin.compiler.Names.REALM_OBJECT_COMPANION_SCHEMA_METHOD
+import org.jetbrains.kotlin.K1Deprecation
 import org.jetbrains.kotlin.descriptors.CallableMemberDescriptor
 import org.jetbrains.kotlin.descriptors.ClassDescriptor
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
@@ -40,6 +41,7 @@ import org.jetbrains.kotlin.resolve.extensions.SyntheticResolveExtension
  * Also adds the [RealmObjectCompanion] methods as synthetic methods on the companion.
  */
 @Suppress("EmptyFunctionBlock")
+@OptIn(K1Deprecation::class)
 class RealmModelSyntheticCompanionExtension : SyntheticResolveExtension {
 
     override fun getSyntheticCompanionObjectNameIfNeeded(thisDescriptor: ClassDescriptor): Name? {

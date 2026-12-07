@@ -16,6 +16,7 @@
 
 package io.realm.kotlin.compiler
 
+import org.jetbrains.kotlin.K1Deprecation
 import org.jetbrains.kotlin.descriptors.CallableMemberDescriptor
 import org.jetbrains.kotlin.descriptors.ClassDescriptor
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
@@ -36,6 +37,7 @@ import org.jetbrains.kotlin.types.SimpleType
  * `toString()`, `equals()` and `hashCode()`.
  */
 @Suppress("ComplexCondition")
+@OptIn(K1Deprecation::class)
 class RealmModelSyntheticMethodsExtension : SyntheticResolveExtension {
 
     override fun generateSyntheticMethods(
